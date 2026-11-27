@@ -593,21 +593,21 @@ $$('#qn button').forEach(b=>b.onclick=()=>{qn=+b.dataset.n;store.set('qn',qn);se
 function all(){return BANK.filter(c=>sel.includes(c.n)).flatMap(c=>c.q.map(q=>Object.assign({c:c.n},q)))}
 function pool(){return all().filter(q=>!diff||q.d===diff)}
 /* sceglie n domande: prima il livello scelto, poi i livelli vicini; le domande vengono distribuite tra i capitoli */
-const qk=q=>q.c+'|'+q.q;let qseen=store.get('qseen',{});
-function build(n){const A=shuffle(all()).sort((x,y)=>(qseen[qk(x)]||0)-(qseen[qk(y)]||0));const order=diff?[diff].concat(diff===1?[2,3]:diff===2?[1,3]:[2,1]):[0];
+const qk=q=>q.c+'|'+q.q;let qlast=store.get('qlast',[]);
+function build(n){const A=shuffle(all()).sort((x,y)=>qlast.includes(qk(x))-qlast.includes(qk(y)));const order=diff?[diff].concat(diff===1?[2,3]:diff===2?[1,3]:[2,1]):[0];
   const out=[];for(const lv of order){const cand=A.filter(q=>(!lv||q.d===lv)&&!out.includes(q));
     const by={};cand.forEach(q=>(by[q.c]=by[q.c]||[]).push(q));const ks=shuffle(Object.keys(by));
     let k=0;while(out.length<n&&ks.some(c=>by[c].length)){const c=ks[k++%ks.length];if(by[c].length)out.push(by[c].shift())}
     if(out.length>=n)break;}
   return shuffle(out);}
 function qInfo(){const p=pool().length,tot=all().length;$('#diffnote').textContent=DNOTE[diff];
-  const take=Math.min(qn,tot);const fresh=(diff?pool():all()).filter(q=>!qseen[qk(q)]).length;let msg=take+' domande';
+  const take=Math.min(qn,tot);let msg=take+' domande';
   if(diff&&qn>p)msg+=': '+p+' di livello '+LV[diff]+', le altre '+(take-p)+' da '+(diff===1?'Medio e Difficile':diff===2?'Base e Difficile':'Medio e Base');
-  msg+='. '+(fresh?fresh+(fresh===1?' domanda non ti è ancora uscita, esce prima quella.':' domande non ti sono ancora uscite, escono prima quelle.'):'Le hai viste tutte: ora escono prima quelle che non vedi da più tempo.');$('#qavail').textContent=msg;$('#qstart').disabled=!tot;}
+  msg+=', vecchie e nuove mescolate a caso.';$('#qavail').textContent=msg;$('#qstart').disabled=!tot;}
 let Q=[],qi=0,ans=[];
 $('#qstart').onclick=()=>start(null);
 function start(list){let p=list||build(qn);
-  if(!list){const t=Date.now();p.forEach((q,k)=>qseen[qk(q)]=t+k);store.set('qseen',qseen)}
+  if(!list){qlast=p.map(qk);store.set('qlast',qlast)}
   Q=p.map(q=>{const idx=shuffle(q.o.map((_,i)=>i));return Object.assign({},q,{oo:idx.map(i=>q.o[i]),aa:idx.indexOf(q.a)})});
   qi=0;ans=[];$('#qsetup').hidden=true;$('#qrun').hidden=false;drawQ();}
 function drawQ(){const q=Q[qi],r=$('#qrun'),done=ans[qi]!=null;
