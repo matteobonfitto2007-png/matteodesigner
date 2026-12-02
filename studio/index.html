@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Studio · Tre libri</title>
-<meta name="description" content="Le app di studio per Manovich, Maniello e Falcinelli.">
+<title>Studio · Quattro libri</title>
+<meta name="description" content="Le app di studio per Manovich, Maniello, Falcinelli ed Eugeni.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -36,7 +36,7 @@ header{padding:40px 0 28px}
 h1{font:400 clamp(38px,8vw,64px)/1 var(--display);margin:12px 0 14px;letter-spacing:-.01em}
 h1 span{color:var(--cor)}
 header p{max-width:620px;margin:0;color:var(--ink2);font-size:17px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
 .card{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
 .band{height:10px;background:var(--c)}
 .in{padding:22px 22px 24px;display:flex;flex-direction:column;flex:1}
@@ -62,7 +62,7 @@ footer{margin-top:28px;color:var(--ink2);font-size:14px}
 <div class="wrap">
   <header>
     <div class="eyebrow">Matteo Designer · Studio</div>
-    <h1>Tre libri, <span>tre app</span></h1>
+    <h1>Quattro libri, <span>quattro app</span></h1>
     <p>Scegli il libro che vuoi studiare.</p>
   </header>
 
@@ -97,6 +97,16 @@ footer{margin-top:28px;color:var(--ink2);font-size:14px}
         <h2>Figure</h2>
         <p>Come funzionano le immagini dal Rinascimento a Instagram: spazio, forme, percezione, composizione e medium.</p>
         <a class="cta" href="../studio-figure/">Apri Studio Figure<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </article>
+    <article class="card" style="--c:var(--cor)">
+      <div class="band"></div>
+      <div class="in">
+        <div class="no">LIBRO 04</div>
+        <div class="au">Ruggero Eugeni (a cura di)</div>
+        <h2>Il primo libro di teoria dei media</h2>
+        <p>Le quattro mediologie e venti voci, dall'arte alla virtualità: effetti, pubblici, rete, sorveglianza, realtà e altro.</p>
+        <a class="cta" href="../studio-eugeni/">Apri Studio Eugeni<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
     </article>
   </main>
