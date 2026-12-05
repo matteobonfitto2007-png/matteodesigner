@@ -259,6 +259,20 @@ body.focus .focusbar{display:flex;position:sticky;top:0;z-index:20;align-items:c
 
 body.focus,html:has(body.focus){overscroll-behavior:none}
 body.focus{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+
+/* Segnalibro negli appunti */
+.notes p.bmp{position:relative;padding-right:30px}
+.notes .bmk{position:absolute;right:0;top:2px;width:26px;height:26px;border:0;background:none;padding:3px;cursor:pointer;color:var(--ink2);opacity:.35;border-radius:6px}
+.notes .bmk svg{width:20px;height:20px;display:block}
+.notes .bmk:hover,.notes .bmk:focus-visible{opacity:.8}
+.notes p.bmon{background:color-mix(in srgb,var(--yel) 16%,transparent);box-shadow:-10px 0 0 color-mix(in srgb,var(--yel) 16%,transparent),10px 0 0 color-mix(in srgb,var(--yel) 16%,transparent);border-radius:4px}
+.notes p.bmon .bmk{opacity:1;color:var(--yel)}
+.notes p.bmon::after{content:"Sei arrivato qui";display:block;margin-top:6px;font:700 11px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--yel)}
+.bmbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--yel) 14%,var(--surface));font:500 14px/1.35 var(--body)}
+.bmbar button{border:0;border-radius:10px;padding:7px 12px;font:600 13px var(--body);background:var(--ink);color:var(--bg);cursor:pointer}
+.bmbar .bmt{flex:1;min-width:180px}
+.bmbar .bmg{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bmbar .bmg i{display:block;height:100%;background:var(--yel)}
 </style>
 </head>
 <body>
@@ -649,6 +663,34 @@ drawChips();drawEps();qInfo();fcBuild();show();
   draw(true);
 })();
 
+</script>
+
+<script>
+/* ---------- segnalibro negli appunti ---------- */
+(function(){
+  const PFX='fig_',box=document.getElementById('notes');if(!box)return;
+  const get=()=>{try{return JSON.parse(localStorage.getItem(PFX+'bm'))||{}}catch(e){return {}}};
+  const put=v=>{try{localStorage.setItem(PFX+'bm',JSON.stringify(v))}catch(e){}};
+  const ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>';
+  const ICOF='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>';
+  const chap=()=>{const s=document.getElementById('notesel');if(s)return String(s.value);const c=document.querySelector('#nchips [aria-pressed="true"]');return c?c.dataset.n:'?'};
+  let busy=false;
+  function deco(){busy=true;const ch=chap(),bm=get(),ps=[...box.querySelectorAll('p')].filter(p=>p.textContent.trim().length>40);
+    box.querySelectorAll('.bmbar').forEach(e=>e.remove());
+    ps.forEach((p,i)=>{p.classList.add('bmp');p.classList.toggle('bmon',bm[ch]===i);
+      let b=p.querySelector(':scope > .bmk');if(!b){b=document.createElement('button');b.className='bmk';p.appendChild(b)}
+      b.innerHTML=bm[ch]===i?ICOF:ICO;b.setAttribute('aria-label',bm[ch]===i?'Togli il segnalibro':'Metti il segnalibro qui');b.title=b.getAttribute('aria-label');
+      b.onclick=e=>{e.stopPropagation();const v=get();if(v[ch]===i)delete v[ch];else v[ch]=i;put(v);deco()}});
+    const bar=document.createElement('div');bar.className='bmbar';const k=bm[ch];
+    if(k!=null&&ps[k]){const pc=Math.round((k+1)/ps.length*100);
+      bar.innerHTML='<div class="bmt">Segnalibro al paragrafo <b>'+(k+1)+' di '+ps.length+'</b> ('+pc+'% del capitolo)<div class="bmg"><i style="width:'+pc+'%"></i></div></div><button type="button">Vai al segnalibro</button>';
+      bar.querySelector('button').onclick=()=>{const t=ps[k].getBoundingClientRect().top+window.scrollY-120;window.scrollTo({top:t,behavior:'smooth'})};}
+    else bar.innerHTML='<div class="bmt">Tocca il nastrino '+'<span style="display:inline-block;width:16px;vertical-align:-3px;opacity:.6">'+ICO+'</span> accanto a un paragrafo per segnare dove sei arrivato.</div>';
+    const first=ps[0];if(first)first.parentNode.insertBefore(bar,first);
+    setTimeout(()=>{busy=false},0)}
+  new MutationObserver(()=>{if(!busy)deco()}).observe(box,{childList:true});
+  if(box.querySelector('p'))deco();
+})();
 </script>
 </body>
 </html>
