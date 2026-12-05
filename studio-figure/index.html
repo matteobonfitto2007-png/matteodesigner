@@ -321,10 +321,10 @@ body.focus{touch-action:pan-y;-webkit-user-select:none;user-select:none}
       <div><p class="lbl">Quante domande</p>
         <div class="seg" id="qn"><button data-n="5">5</button><button data-n="10">10</button><button data-n="20">20</button><button data-n="30">30</button></div>
       </div>
-      <div class="row"><button class="btn" id="qstart">Inizia il quiz</button><button class="btn ghost" id="qfocus">Modalità concentrazione</button><span class="muted small" id="qavail"></span></div>
-      <p class="muted small" style="margin:0">Con la <b>modalità concentrazione</b> il quiz va a schermo intero, spariscono menu e tasto Esci, e l'app ti avvisa se provi ad andartene: si esce quando hai finito, come in un pomodoro. Alla fine trovi il tempo impiegato e 5 minuti di pausa. Il quiz si salva da solo: se chiudi l'app e la riapri, riparti dalla stessa domanda. Il gesto dal basso del telefono non si può bloccare da una pagina web: per bloccarlo davvero, su iPhone attiva <b>Accesso guidato</b> (Impostazioni › Accessibilità) e premi tre volte il tasto laterale, su Android usa <b>Blocco app</b>.</p>
+      <div class="row"><button class="btn" id="qstart">Inizia il quiz</button><span class="muted small" id="qavail"></span></div>
+      <p class="muted small" style="margin:0">Il quiz parte in <b>modalità concentrazione</b>: va a schermo intero, spariscono menu e altre sezioni, e non puoi uscire finché non hai risposto all'ultima domanda, come in un pomodoro. Alla fine trovi il tempo impiegato e 5 minuti di pausa. Il quiz si salva da solo: se chiudi l'app e la riapri, riparti dalla stessa domanda. Il gesto dal basso del telefono non si può bloccare da una pagina web: per bloccarlo davvero, su iPhone attiva <b>Accesso guidato</b> (Impostazioni › Accessibilità) e premi tre volte il tasto laterale, su Android usa <b>Blocco app</b>.</p>
     </div>
-    <div class="focusbar" id="focusbar"><span class="fl"><i class="dot"></i>Concentrazione · finisci il quiz per uscire</span><span class="fl"><span class="ft" id="ftime">0:00</span><span id="fdist"></span><button class="fq" id="fquit">Abbandona</button></span></div>
+    <div class="focusbar" id="focusbar"><span class="fl"><i class="dot"></i>Concentrazione · finisci il quiz per uscire</span><span class="fl"><span class="ft" id="ftime">0:00</span><span id="fdist"></span></span></div>
     <div id="qrun" class="panel" hidden></div>
   </section>
 
@@ -462,7 +462,7 @@ function qInfo(){const p=pool().length,tot=all().length;$('#diffnote').textConte
   if(diff&&qn>p)msg+=': '+p+' di livello '+LV[diff]+', le altre '+(take-p)+' da '+(diff===1?'Medio e Difficile':diff===2?'Base e Difficile':'Medio e Base');
   $('#qavail').textContent=msg;$('#qstart').disabled=!tot;}
 let Q=[],qi=0,ans=[];
-$('#qstart').onclick=()=>start(null);
+$('#qstart').onclick=()=>focusStart();
 function start(list){let p=list||build(qn);
   Q=p.map(q=>{const idx=shuffle(q.o.map((_,i)=>i));return Object.assign({},q,{oo:idx.map(i=>q.o[i]),aa:idx.indexOf(q.a)})});
   qi=0;ans=[];$('#qsetup').hidden=true;$('#qrun').hidden=false;drawQ();}
@@ -488,21 +488,19 @@ const fBefore=e=>{e.preventDefault();e.returnValue='';return ''};
 function fVis(){if(!FOC)return;if(document.hidden){FOC.away=Date.now()}else if(FOC.away){FOC.dist++;FOC.away=0;fTick();fToast('Bentornato. Finisci il quiz prima di fare altro.')}}
 function fPop(){if(!FOC)return;history.pushState({f:1},'');fToast('Sei in modalità concentrazione: finisci il quiz per uscire.')}
 function fHash(){if(FOC&&location.hash!=='#quiz'){history.replaceState(null,'','#quiz');show&&show()}}
-function focusStart(){FOC={t0:Date.now(),dist:0,away:0};document.body.classList.add('focus');
+function focusStart(list){FOC={t0:Date.now(),dist:0,away:0};document.body.classList.add('focus');
   const el=document.documentElement;try{const r=(el.requestFullscreen||el.webkitRequestFullscreen);r&&Promise.resolve(r.call(el)).catch(()=>{})}catch(e){}
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>FOC&&(FOC.wl=w)).catch(()=>{})}catch(e){}
   window.addEventListener('beforeunload',fBefore);document.addEventListener('visibilitychange',fVis);
   history.pushState({f:1},'');window.addEventListener('popstate',fPop);window.addEventListener('hashchange',fHash);
-  FOC.iv=setInterval(fTick,1000);fTick();start(null);window.scrollTo({top:0})}
+  FOC.iv=setInterval(fTick,1000);fTick();start(list||null);window.scrollTo({top:0})}
 function focusEnd(){if(!FOC)return null;const f=FOC;FOC=null;clearInterval(f.iv);document.body.classList.remove('focus');
   window.removeEventListener('beforeunload',fBefore);document.removeEventListener('visibilitychange',fVis);
   window.removeEventListener('popstate',fPop);window.removeEventListener('hashchange',fHash);
   try{f.wl&&f.wl.release()}catch(e){}
   try{const d=document;(d.fullscreenElement||d.webkitFullscreenElement)&&(d.exitFullscreen||d.webkitExitFullscreen).call(d)}catch(e){}
   return {s:Math.round((Date.now()-f.t0)/1000),dist:f.dist}}
-$('#qfocus').onclick=focusStart;
-$('#fquit').onclick=()=>{const b=$('#fquit');if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='Sicuro? Tocca di nuovo';setTimeout(()=>{if(b.isConnected){b.classList.remove('warn');b.textContent='Abbandona'}},4000);return}
-  b.classList.remove('warn');b.textContent='Abbandona';focusEnd();$('#qrun').hidden=true;$('#qsetup').hidden=false;qInfo();fToast('Hai abbandonato il quiz. Riprova quando vuoi.')};
+
 const _result=result;
 result=function(){const f=focusEnd();_result();if(!f)return;
   const box=document.createElement('div');box.className='card';
@@ -519,7 +517,6 @@ function runSave(){try{if(!Q.length||$('#qrun').hidden)return;store.set('run',{Q
 function runClear(){store.set('run',null)}
 {const _dq=drawQ;drawQ=function(){_dq();runSave();const b=$('#qquit');if(b){const o=b.onclick;b.onclick=()=>{runClear();o&&o()}}}}
 {const _r=result;result=function(){runClear();_r()}}
-{const fq=$('#fquit'),o=fq.onclick;fq.onclick=()=>{const was=fq.classList.contains('warn');o();if(was)runClear()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)runSave()});
 window.addEventListener('pagehide',runSave);
 setTimeout(()=>{const R0=store.get('run',null);
@@ -564,7 +561,7 @@ function result(){const r=$('#qrun'),ok=Q.filter((q,i)=>ans[i]===q.aa).length,wr
   '<div class="brk">'+Object.keys(by).sort().map(c=>'<div>'+SL(+c)+'<b>'+by[c][0]+'/'+by[c][1]+'</b></div>').join('')+'</div></div>'+
   (wrong.length?'<div class="card"><p class="lbl">Da ripassare</p><div class="wrong">'+wrong.map(q=>'<div><b>'+esc(q.q)+'</b><p>'+esc(q.o[q.a])+'. '+esc(q.e)+'</p></div>').join('')+'</div></div>':'')+
   '<div class="row">'+(wrong.length?'<button class="btn" id="qretry">Rifai solo le sbagliate</button>':'')+'<button class="btn ghost" id="qnew">Nuovo quiz</button></div>';
-  if(wrong.length)$('#qretry').onclick=()=>start(shuffle(wrong.map(q=>({c:q.c,d:q.d,q:q.q,o:q.o,a:q.a,e:q.e}))));
+  if(wrong.length)$('#qretry').onclick=()=>focusStart(shuffle(wrong.map(q=>({c:q.c,d:q.d,q:q.q,o:q.o,a:q.a,e:q.e}))));
   $('#qnew').onclick=()=>{$('#qrun').hidden=true;$('#qsetup').hidden=false;qInfo()};
   window.scrollTo({top:$('#v-quiz').offsetTop-80});}
 
