@@ -239,6 +239,23 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .csheet .ft .pos{font:500 12px/1 var(--mono);color:var(--ink2)}
 .csheet .grip{width:44px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 10px}
 @media (prefers-reduced-motion:reduce){.csheet,.cshade,.cbox{transition:none}}
+
+/* Progressi (grafico a torta) */
+#stats{margin-top:8px}
+.stats{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.stats .pie{width:132px;height:132px;flex:none}
+.stats .pie text{font:700 22px var(--body);fill:var(--ink)}
+.stats .pie .sub{font:600 9px var(--body);letter-spacing:.08em;fill:var(--ink2)}
+.stats .sinfo{flex:1;min-width:200px;display:flex;flex-direction:column;gap:12px}
+.stats .leg{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0;list-style:none;font:500 15px/1.3 var(--body)}
+.stats .leg li{display:flex;align-items:center;gap:8px}
+.stats .leg i{width:12px;height:12px;border-radius:3px;flex:none}
+.stats .leg b{font-weight:700}
+.stats .sp{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink2)}
+.stats .sp .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.stats .sp .bar i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .4s}
+.stats .sreset{align-self:flex-start;background:none;border:0;padding:0;font:600 13px var(--body);color:var(--ink2);text-decoration:underline;cursor:pointer}
+.stats .sreset.warn{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -250,6 +267,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
     <h1>Studio <span>Manovich</span></h1>
     <p>Ascolta o guarda i 6 capitoli, poi mettiti alla prova con quiz e flashcard e ripassa con le mappe concettuali e le definizioni dei concetti. Domande e risposte vengono solo dagli appunti.</p>
   </header>
+  <section class="card" id="stats" aria-label="I tuoi progressi">
+    <p class="lbl">I tuoi progressi</p>
+    <div class="stats" id="statsBody"></div>
+  </section>
+
   <nav class="tabs" role="tablist" aria-label="Sezioni">
     <button class="tab" role="tab" id="t-podcast" data-v="podcast">Podcast</button>
     <button class="tab" role="tab" id="t-video" data-v="video">Video</button>
@@ -621,7 +643,30 @@ function drawQ(){const q=Q[qi],r=$('#qrun'),done=ans[qi]!=null;
   $('#qquit').onclick=()=>{$('#qrun').hidden=true;$('#qsetup').hidden=false;qInfo()};
   $('#qnext').onclick=()=>{if(qi<Q.length-1){qi++;drawQ();window.scrollTo({top:$('#v-quiz').offsetTop-80})}else result()};
   if(done)reveal();}
-function pick(i){if(ans[qi]!=null)return;ans[qi]=i;reveal();$('#qnext').hidden=false;$('#qnext').focus()}
+
+/* ---------- progressi ---------- */
+const stKey=q=>q.c+'|'+q.q;
+function stDraw(){const box=document.getElementById('statsBody');if(!box)return;
+  const t=store.get('tot',{ok:0,ko:0}),done=store.get('done',{}),n=t.ok+t.ko;
+  const totQ=BANK.reduce((s,c)=>s+c.q.length,0),keys=new Set(BANK.flatMap(c=>c.q.map(q=>c.n+'|'+q.q)));
+  const got=Object.keys(done).filter(k=>keys.has(k)).length,gp=Math.round(got/totQ*100);
+  const pct=n?Math.round(t.ok/n*100):0,R=52,C=2*Math.PI*R,a=n?t.ok/n:0;
+  const pie=n?(a>=1?'<circle cx="66" cy="66" r="'+R+'" fill="var(--ok)"/>':a<=0?'<circle cx="66" cy="66" r="'+R+'" fill="var(--bad)"/>':
+    (()=>{const ang=a*2*Math.PI,x=66+R*Math.sin(ang),y=66-R*Math.cos(ang),lg=a>.5?1:0;
+      return '<circle cx="66" cy="66" r="'+R+'" fill="var(--bad)"/><path d="M66 66 L66 '+(66-R)+' A'+R+' '+R+' 0 '+lg+' 1 '+x.toFixed(2)+' '+y.toFixed(2)+' Z" fill="var(--ok)"/>'})())
+    :'<circle cx="66" cy="66" r="'+R+'" fill="var(--line)"/>';
+  box.innerHTML='<svg class="pie" viewBox="0 0 132 132" role="img" aria-label="'+(n?t.ok+' risposte giuste e '+t.ko+' sbagliate':'Nessuna risposta ancora')+'">'+pie+
+    '<circle cx="66" cy="66" r="31" fill="var(--surface)"/><text x="66" y="'+(n?70:72)+'" text-anchor="middle">'+(n?pct+'%':'0')+'</text>'+(n?'<text class="sub" x="66" y="85" text-anchor="middle">GIUSTE</text>':'')+'</svg>'+
+    '<div class="sinfo">'+(n?'':'<p class="muted small" style="margin:0">Non hai ancora risposto a nessuna domanda. Fai un quiz e qui vedrai come va.</p>')+
+    '<ul class="leg"><li><i style="background:var(--ok)"></i>Giuste <b>'+t.ok+'</b></li><li><i style="background:var(--bad)"></i>Sbagliate <b>'+t.ko+'</b></li><li>Risposte totali <b>'+n+'</b></li></ul>'+
+    '<div class="sp"><span>Domande indovinate almeno una volta: <b style="color:var(--ink)">'+got+' su '+totQ+'</b> ('+gp+'%)</span><div class="bar"><i style="width:'+gp+'%"></i></div></div>'+
+    (n?'<button class="sreset" id="sreset">Azzera i progressi</button>':'')+'</div>';
+  const rb=document.getElementById('sreset');if(rb)rb.onclick=()=>{if(!rb.classList.contains('warn')){rb.classList.add('warn');rb.textContent='Tocca di nuovo per azzerare';setTimeout(()=>{if(rb.isConnected){rb.classList.remove('warn');rb.textContent='Azzera i progressi'}},4000);return}
+    store.set('tot',{ok:0,ko:0});store.set('done',{});stDraw()};}
+function stAdd(q,ok){const t=store.get('tot',{ok:0,ko:0});ok?t.ok++:t.ko++;store.set('tot',t);
+  if(ok){const d=store.get('done',{});d[stKey(q)]=1;store.set('done',d)}stDraw()}
+stDraw();
+function pick(i){if(ans[qi]!=null)return;ans[qi]=i;stAdd(Q[qi],i===Q[qi].aa);reveal();$('#qnext').hidden=false;$('#qnext').focus()}
 function reveal(){const q=Q[qi],i=ans[qi],ok=i===q.aa;
   $$('#qrun .opt').forEach(b=>{b.disabled=true;const k=+b.dataset.i;if(k===q.aa)b.classList.add('ok');else if(k===i)b.classList.add('no')});
   $('#fb').innerHTML='<div class="fb'+(ok?'':' no')+'"><b>'+(ok?'Giusto.':'Non è questa. La risposta è la '+'ABCD'[q.aa]+'.')+'</b>'+esc(q.e)+'</div>';}
