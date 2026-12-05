@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Studio Figure</title>
+<title>Studio Figure</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Figure"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
@@ -256,6 +256,9 @@ body.focus .focusbar{display:flex;position:sticky;top:0;z-index:20;align-items:c
 .fsum{display:flex;flex-direction:column;gap:12px}
 .fsum .big{font:700 34px/1 var(--body);font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.focusbar .dot{animation:none}}
+
+body.focus,html:has(body.focus){overscroll-behavior:none}
+body.focus{touch-action:pan-y;-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
@@ -319,7 +322,7 @@ body.focus .focusbar{display:flex;position:sticky;top:0;z-index:20;align-items:c
         <div class="seg" id="qn"><button data-n="5">5</button><button data-n="10">10</button><button data-n="20">20</button><button data-n="30">30</button></div>
       </div>
       <div class="row"><button class="btn" id="qstart">Inizia il quiz</button><button class="btn ghost" id="qfocus">Modalità concentrazione</button><span class="muted small" id="qavail"></span></div>
-      <p class="muted small" style="margin:0">Con la <b>modalità concentrazione</b> il quiz va a schermo intero, spariscono menu e tasto Esci, e l'app ti avvisa se provi ad andartene: si esce quando hai finito, come in un pomodoro. Alla fine trovi il tempo impiegato e 5 minuti di pausa. Su iPhone, per bloccare davvero lo schermo sull'app, usa Accesso guidato nelle Impostazioni.</p>
+      <p class="muted small" style="margin:0">Con la <b>modalità concentrazione</b> il quiz va a schermo intero, spariscono menu e tasto Esci, e l'app ti avvisa se provi ad andartene: si esce quando hai finito, come in un pomodoro. Alla fine trovi il tempo impiegato e 5 minuti di pausa. Il quiz si salva da solo: se chiudi l'app e la riapri, riparti dalla stessa domanda. Il gesto dal basso del telefono non si può bloccare da una pagina web: per bloccarlo davvero, su iPhone attiva <b>Accesso guidato</b> (Impostazioni › Accessibilità) e premi tre volte il tasto laterale, su Android usa <b>Blocco app</b>.</p>
     </div>
     <div class="focusbar" id="focusbar"><span class="fl"><i class="dot"></i>Concentrazione · finisci il quiz per uscire</span><span class="fl"><span class="ft" id="ftime">0:00</span><span id="fdist"></span><button class="fq" id="fquit">Abbandona</button></span></div>
     <div id="qrun" class="panel" hidden></div>
@@ -510,6 +513,22 @@ result=function(){const f=focusEnd();_result();if(!f)return;
   $('#fbreak').onclick=()=>{const b=$('#fbreak'),t=$('#fbt');b.hidden=true;t.hidden=false;let left=300;
     const iv=setInterval(()=>{left--;if(!t.isConnected){clearInterval(iv);return}t.textContent=fFmt(left);
       if(left<=0){clearInterval(iv);t.textContent='Pausa finita: si riparte!';try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}},1000)}};
+
+/* ---------- salvataggio automatico del quiz in corso ---------- */
+function runSave(){try{if(!Q.length||$('#qrun').hidden)return;store.set('run',{Q:Q,qi:qi,ans:ans,f:FOC?{el:Date.now()-FOC.t0,dist:FOC.dist}:null})}catch(e){}}
+function runClear(){store.set('run',null)}
+{const _dq=drawQ;drawQ=function(){_dq();runSave();const b=$('#qquit');if(b){const o=b.onclick;b.onclick=()=>{runClear();o&&o()}}}}
+{const _r=result;result=function(){runClear();_r()}}
+{const fq=$('#fquit'),o=fq.onclick;fq.onclick=()=>{const was=fq.classList.contains('warn');o();if(was)runClear()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)runSave()});
+window.addEventListener('pagehide',runSave);
+setTimeout(()=>{const R0=store.get('run',null);
+  if(!R0||!R0.Q||!R0.Q.length||R0.qi>=R0.Q.length)return;
+  Q=R0.Q;qi=R0.qi;ans=R0.ans||[];
+  if(location.hash!=='#quiz')history.replaceState(null,'','#quiz');show();
+  if(R0.f){const s0=start;start=function(){};focusStart();start=s0;FOC.t0=Date.now()-(R0.f.el||0);FOC.dist=(R0.f.dist||0)+1;fTick()}
+  $('#qsetup').hidden=true;$('#qrun').hidden=false;drawQ();
+  fToast(R0.f?'Bentornato: il quiz è dove l\'avevi lasciato. Finiscilo per uscire.':'Il quiz è dove l\'avevi lasciato.')},0);
 /* ---------- progressi ---------- */
 const stKey=q=>q.c+'|'+q.q;
 function stDraw(){const box=document.getElementById('statsBody');if(!box)return;
@@ -532,7 +551,7 @@ function stDraw(){const box=document.getElementById('statsBody');if(!box)return;
 function stAdd(q,ok){const t=store.get('tot',{ok:0,ko:0});ok?t.ok++:t.ko++;store.set('tot',t);
   if(ok){const d=store.get('done',{});d[stKey(q)]=1;store.set('done',d)}stDraw()}
 stDraw();
-function pick(i){if(ans[qi]!=null)return;ans[qi]=i;stAdd(Q[qi],i===Q[qi].aa);reveal();$('#qnext').hidden=false;$('#qnext').focus()}
+function pick(i){if(ans[qi]!=null)return;ans[qi]=i;stAdd(Q[qi],i===Q[qi].aa);runSave();reveal();$('#qnext').hidden=false;$('#qnext').focus()}
 function reveal(){const q=Q[qi],i=ans[qi],ok=i===q.aa;
   $$('#qrun .opt').forEach(b=>{b.disabled=true;const k=+b.dataset.i;if(k===q.aa)b.classList.add('ok');else if(k===i)b.classList.add('no')});
   $('#fb').innerHTML='<div class="fb'+(ok?'':' no')+'"><b>'+(ok?'Giusto.':'Non è questa. La risposta è la '+'ABCD'[q.aa]+'.')+'</b>'+esc(q.e)+'</div>';}

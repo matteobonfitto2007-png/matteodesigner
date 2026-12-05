@@ -1,0 +1,1 @@
+{"name": "Studio Figure", "short_name": "Figure", "start_url": "./", "scope": "./", "display": "fullscreen", "background_color": "#EFE9E0", "theme_color": "#231A17", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
