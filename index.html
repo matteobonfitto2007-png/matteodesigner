@@ -3018,6 +3018,62 @@
   @media (max-width: 560px) { .cform-row { grid-template-columns: 1fr; gap: 0; } .cform-send { width: 100%; justify-content: center; } }
 
   </style>
+<style id="signature-layer">
+/* ══════════════ FIRMA · tocchi originali (UI/UX Pro Max) ══════════════ */
+
+/* 1 · Grana da stampa: texture tattile, editoriale, sopra tutto */
+#grain{position:fixed;inset:-150%;z-index:99990;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay}
+@media (prefers-reduced-motion: no-preference){
+  #grain{animation:grainShift 1.1s steps(3) infinite}
+}
+@keyframes grainShift{
+  0%{transform:translate(0,0)}33%{transform:translate(-6%,4%)}66%{transform:translate(4%,-5%)}100%{transform:translate(0,0)}
+}
+
+/* 2 · Barra di avanzamento: filo nei colori del brand in cima */
+#scrollbar{position:fixed;top:0;left:0;height:3px;width:100%;z-index:99991;transform:scaleX(0);transform-origin:0 50%;
+  background:linear-gradient(90deg,var(--purple),var(--lime) 55%,var(--pink));
+  box-shadow:0 0 12px rgba(106,53,255,.7);will-change:transform}
+
+/* 3 · Cursore che reagisce: si gonfia sugli elementi, "APRI" sui lavori */
+.cursor-ring{transition:width .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1),
+  background .3s,border-color .3s,opacity .3s}
+.cursor-ring.is-hover{width:58px!important;height:58px!important;margin:-21px 0 0 -21px;
+  border-color:var(--lime);background:rgba(214,245,58,.1)}
+.cursor.is-hover{opacity:0!important}
+.cursor-ring.is-view{width:84px!important;height:84px!important;margin:-34px 0 0 -34px;
+  border-color:var(--lime);background:rgba(106,53,255,.22)}
+.cursor-label{position:fixed;top:0;left:0;z-index:99999;pointer-events:none;opacity:0;
+  font-family:'Montserrat',sans-serif;font-weight:800;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--lime);
+  transform:translate(-50%,-50%) scale(.6);transition:opacity .25s,transform .25s;white-space:nowrap}
+.cursor-label.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* 4 · Bottoni magnetici: il contenuto segue appena il cursore */
+.hero-cta,.footer-cta-btn{will-change:transform}
+.mag-inner{display:inline-flex;align-items:center;gap:inherit;will-change:transform}
+
+/* 5 · Titoli di sezione: reveal a tendina + sweep di luce all'ingresso */
+@media (prefers-reduced-motion: no-preference){
+  .section-title.reveal{clip-path:inset(0 0 100% 0)}
+  .section-title.reveal.visible{clip-path:inset(0 0 -12% 0);transition:clip-path .9s cubic-bezier(.2,.8,.2,1)}
+  .section-title{position:relative;overflow:hidden}
+  .section-title.visible::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.55) 50%,transparent 62%);
+    background-size:260% 100%;background-position:130% 0;animation:titleSweep 1.1s ease .35s 1}
+  @keyframes titleSweep{to{background-position:-60% 0}}
+}
+
+/* 7 · Card dei lavori: entrata a cascata più viva */
+@media (prefers-reduced-motion: no-preference){
+  .proj-grid .reveal.visible,.reel-grid .reveal.visible{animation:cardPop .7s cubic-bezier(.34,1.3,.5,1) both}
+  @keyframes cardPop{from{opacity:0;transform:translateY(42px) scale(.96)}to{opacity:1;transform:none}}
+}
+
+@media (hover:none){ #grain{opacity:.04} .cursor-label{display:none} }
+</style>
+
 </head>
 <body class="gated">
 <div id="vtGlow" aria-hidden="true"></div>
@@ -3080,6 +3136,8 @@
 
 <div class="cursor" id="cursor"></div>
 <div class="cursor-ring" id="cursorRing"></div>
+<div id="grain" aria-hidden="true"></div>
+<div id="scrollbar" aria-hidden="true"></div>
 
 <div id="page-wrap">
 
@@ -5039,6 +5097,72 @@ function toggleLang() {
     location.href = 'mailto:' + TO + '?subject=' + encodeURIComponent(d.su) + '&body=' + encodeURIComponent(d.body);
   });
   form.addEventListener('input', function (e) { e.target.classList.remove('bad'); });
+})();
+</script>
+
+<script>
+/* ══════════════ FIRMA · interazioni (UI/UX Pro Max) ══════════════ */
+(function () {
+  var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var FINE = window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches;
+
+  /* barra di avanzamento scroll */
+  var bar = document.getElementById('scrollbar');
+  if (bar) {
+    var ticking = false;
+    function upd() {
+      var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+      bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, h.scrollTop / max) : 0) + ')';
+      ticking = false;
+    }
+    addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+    upd();
+  }
+
+  if (!FINE) return; /* magnetico e cursore reattivo solo con mouse preciso */
+
+  /* cursore reattivo: si gonfia su link e card, mostra "APRI" sui lavori */
+  var ring = document.getElementById('cursorRing'), dot = document.getElementById('cursor');
+  var label = document.createElement('div'); label.className = 'cursor-label'; document.body.appendChild(label);
+  var lx = -100, ly = -100;
+  addEventListener('mousemove', function (e) { lx = e.clientX; ly = e.clientY; }, { passive: true });
+  (function lbl() { label.style.transform = 'translate(' + lx + 'px,' + (ly + 52) + 'px)'; requestAnimationFrame(lbl); })();
+  var HOV = 'a,button,[onclick],[role=button],.work-card,.reel-card,.service-card,.nav-lang-btn,summary,input,textarea,.scrubber-dot';
+  document.addEventListener('pointerover', function (e) {
+    var t = e.target.closest(HOV); if (!t || !ring) return;
+    var open = t.closest('.work-card,[data-open]');
+    ring.classList.add('is-hover'); if (dot) dot.classList.add('is-hover');
+    if (open) { ring.classList.add('is-view'); label.textContent = (document.documentElement.lang === 'en' ? 'Open' : 'Apri'); label.classList.add('on'); }
+  });
+  document.addEventListener('pointerout', function (e) {
+    var t = e.target.closest(HOV); if (!t) return;
+    if (e.relatedTarget && t.contains(e.relatedTarget)) return;
+    ring.classList.remove('is-hover', 'is-view'); if (dot) dot.classList.remove('is-hover'); label.classList.remove('on');
+  });
+
+  if (RM) return;
+
+  /* bottoni magnetici: avvolgo il testo e lo tiro verso il cursore */
+  document.querySelectorAll('.hero-cta, .footer-cta-btn').forEach(function (b) {
+    if (!b.querySelector('.mag-inner')) {
+      var span = document.createElement('span'); span.className = 'mag-inner';
+      while (b.firstChild) span.appendChild(b.firstChild); b.appendChild(span);
+    }
+    var inner = b.querySelector('.mag-inner'), raf;
+    b.addEventListener('pointermove', function (e) {
+      var r = b.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(function () {
+        b.style.transform = 'translate(' + x * 0.22 + 'px,' + y * 0.32 + 'px)';
+        inner.style.transform = 'translate(' + x * 0.14 + 'px,' + y * 0.2 + 'px)';
+      });
+    });
+    b.addEventListener('pointerleave', function () {
+      cancelAnimationFrame(raf); b.style.transform = ''; inner.style.transform = '';
+      b.style.transition = 'transform .4s cubic-bezier(.2,.8,.2,1)';
+      inner.style.transition = 'transform .4s cubic-bezier(.2,.8,.2,1)';
+      setTimeout(function () { b.style.transition = ''; inner.style.transition = ''; }, 420);
+    });
+  });
 })();
 </script>
 
