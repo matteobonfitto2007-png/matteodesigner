@@ -3074,44 +3074,6 @@
 @media (hover:none){ #grain{opacity:.04} .cursor-label{display:none} }
 </style>
 
-<style id="sig-mobile">
-/* ══════════════ FIRMA MOBILE · interazioni native del telefono ══════════════ */
-@media (max-width: 700px){
-  /* feedback alla pressione: la card/bottone si schiaccia e si illumina */
-  .work-card,.proj-card,.reel-card,.service-card,.sk-card,.ph-item,.footer-cta-btn,.hero-cta,.nav-lang-btn,.view-btn{
-    transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .18s ease}
-  .work-card.press,.proj-card.press,.reel-card.press,.service-card.press,.sk-card.press,.ph-item.press{
-    transform:scale(.966);filter:brightness(1.1)}
-  .hero-cta.press,.footer-cta-btn.press,.view-btn.press,.nav-lang-btn.press{transform:scale(.94)}
-
-  @media (prefers-reduced-motion: no-preference){
-    /* entrata delle card: salgono inclinandosi in 3D e si raddrizzano */
-    .proj-grid,.reel-grid,.sk-stack,.sk-grid,.services-grid,.ph-grid{perspective:1000px}
-    .proj-grid .reveal.visible,.sk-stack .reveal.visible,.sk-grid .reveal.visible,
-    .work-card.visible,.service-card.visible,.sk-card.visible{
-      animation:cardTilt .85s cubic-bezier(.2,.85,.3,1) both}
-    .work-card.animdone,.service-card.animdone,.sk-card.animdone,
-    .proj-grid .reveal.animdone,.sk-stack .reveal.animdone,.sk-grid .reveal.animdone{animation:none!important}
-    @keyframes cardTilt{from{opacity:0;transform:translateY(70px) rotateX(18deg) scale(.94)}60%{opacity:1}to{opacity:1;transform:none}}
-    .hero-photo-wrap,.hero-text,.hero-particles{will-change:transform}
-  }
-
-  /* barra di avanzamento sotto i reel + suggerimento "scorri" */
-  .reel-rail{position:relative;height:3px;border-radius:3px;margin:14px var(--gutter,18px) 0;
-    background:rgba(255,255,255,.1);overflow:hidden}
-  .reel-rail i{position:absolute;top:0;left:0;height:100%;border-radius:3px;width:30%;
-    background:linear-gradient(90deg,var(--purple),var(--lime));box-shadow:0 0 10px rgba(214,245,58,.6);
-    transform:translateX(0);will-change:transform,width}
-  .reel-hint{display:flex;align-items:center;gap:7px;justify-content:flex-end;
-    margin:8px var(--gutter,18px) 0;font-family:'Montserrat',sans-serif;font-weight:800;font-size:.64rem;
-    letter-spacing:.2em;text-transform:uppercase;color:var(--lime);transition:opacity .4s}
-  .reel-hint.gone{opacity:0}
-  .reel-hint span{animation:hintNudge 1.4s ease-in-out infinite}
-  @keyframes hintNudge{50%{transform:translateX(6px)}}
-}
-@media (max-width:700px) and (prefers-reduced-motion: reduce){ .reel-hint span{animation:none} }
-</style>
-
 </head>
 <body class="gated">
 <div id="vtGlow" aria-hidden="true"></div>
@@ -5200,70 +5162,6 @@ function toggleLang() {
       inner.style.transition = 'transform .4s cubic-bezier(.2,.8,.2,1)';
       setTimeout(function () { b.style.transition = ''; inner.style.transition = ''; }, 420);
     });
-  });
-})();
-</script>
-
-<script>
-/* ══════════════ FIRMA MOBILE · interazioni native ══════════════ */
-(function () {
-  if (!(window.matchMedia && matchMedia('(max-width:700px)').matches)) return;
-  var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* 1 · feedback tattile: pressione + micro-vibrazione dove supportata */
-  var TAP = '.work-card,.proj-card,.reel-card,.service-card,.sk-card,.ph-item,.footer-cta-btn,.hero-cta,.view-btn,.nav-lang-btn';
-  document.addEventListener('touchstart', function (e) {
-    var t = e.target.closest(TAP); if (!t) return;
-    t.classList.add('press');
-    if (navigator.vibrate && t.matches('.work-card,.proj-card,.hero-cta,.footer-cta-btn')) { try { navigator.vibrate(8); } catch (x) {} }
-  }, { passive: true });
-  function unpress(e) { var t = e.target.closest && e.target.closest(TAP); if (t) t.classList.remove('press'); document.querySelectorAll('.press').forEach(function (el) { el.classList.remove('press'); }); }
-  document.addEventListener('touchend', unpress, { passive: true });
-  document.addEventListener('touchcancel', unpress, { passive: true });
-
-  /* togli l'animazione d'entrata quando finisce, così la pressione resta fluida */
-  document.querySelectorAll('.work-card,.service-card,.sk-card,.proj-grid .reveal,.sk-stack .reveal,.sk-grid .reveal').forEach(function (el) {
-    el.addEventListener('animationend', function () { el.classList.add('animdone'); });
-  });
-
-  if (RM) return;
-
-  /* 2 · parallasse dell'hero: foto, testo e particelle si muovono a velocità diverse */
-  var wrap = document.querySelector('.hero-photo-wrap'), txt = document.querySelector('.hero-text'),
-      part = document.getElementById('heroParticles'), hero = document.querySelector('.hero');
-  if (wrap && hero) {
-    var tick = false;
-    function par() {
-      var y = window.scrollY, vh = innerHeight;
-      if (y < vh * 1.1) {
-        wrap.style.transform = 'translate3d(0,' + (y * -0.12) + 'px,0) scale(' + (1 + Math.min(y / vh, 1) * 0.05) + ')';
-        if (txt) txt.style.transform = 'translate3d(0,' + (y * 0.08) + 'px,0)';
-        if (part) part.style.transform = 'translate3d(0,' + (y * 0.22) + 'px,0)';
-      }
-      tick = false;
-    }
-    addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(par); } }, { passive: true });
-    par();
-  }
-
-  /* 3 · barra di avanzamento + "scorri" sotto ogni fila di reel orizzontale */
-  document.querySelectorAll('.reel-grid').forEach(function (grid) {
-    if (grid.scrollWidth <= grid.clientWidth + 8) return; /* solo se scorre davvero */
-    var rail = document.createElement('div'); rail.className = 'reel-rail'; rail.setAttribute('aria-hidden', 'true');
-    var fill = document.createElement('i'); rail.appendChild(fill);
-    var hint = document.createElement('div'); hint.className = 'reel-hint';
-    hint.innerHTML = (document.documentElement.lang === 'en' ? 'Swipe' : 'Scorri') + ' <span aria-hidden="true">→</span>';
-    grid.after(rail); rail.after(hint);
-    function upd() {
-      var max = grid.scrollWidth - grid.clientWidth;
-      var ratio = grid.clientWidth / grid.scrollWidth;
-      fill.style.width = Math.max(18, ratio * 100) + '%';
-      var travel = 100 - Math.max(18, ratio * 100);
-      fill.style.transform = 'translateX(' + (max > 0 ? (grid.scrollLeft / max) * travel : 0) + '%)';
-      if (grid.scrollLeft > 16) hint.classList.add('gone');
-    }
-    grid.addEventListener('scroll', function () { requestAnimationFrame(upd); }, { passive: true });
-    upd();
   });
 })();
 </script>
