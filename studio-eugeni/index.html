@@ -315,9 +315,9 @@ $$('#qn button').forEach(b=>b.onclick=()=>{qn=+b.dataset.n;store.set('qn',qn);se
 function all(){return BANK.filter(c=>sel.includes(c.n)).flatMap(c=>c.q.map(q=>Object.assign({c:c.n},q)))}
 function pool(){return all().filter(q=>!diff||q.d===diff)}
 /* sceglie n domande: prima il livello scelto, poi i livelli vicini; le domande vengono distribuite tra i capitoli */
-function build(n){const A=all();const order=diff?[diff].concat(diff===1?[2,3]:diff===2?[1,3]:[2,1]):[0];
+function build(n){const SQ=store.get('seenq',{}),sk=q=>q.c+'|'+q.q,AQ=all(),rk=new Map(shuffle(AQ.slice()).map((q,i)=>[q,i]));const A=AQ.slice().sort((x,y)=>((SQ[sk(x)]||0)-(SQ[sk(y)]||0))||(rk.get(x)-rk.get(y)));const order=diff?[diff].concat(diff===1?[2,3]:diff===2?[1,3]:[2,1]):[0];
   const out=[];for(const lv of order){const cand=A.filter(q=>(!lv||q.d===lv)&&!out.includes(q));
-    const by={};shuffle(cand).forEach(q=>(by[q.c]=by[q.c]||[]).push(q));const ks=shuffle(Object.keys(by));
+    const by={};cand.forEach(q=>(by[q.c]=by[q.c]||[]).push(q));const ks=shuffle(Object.keys(by));
     let k=0;while(out.length<n&&ks.some(c=>by[c].length)){const c=ks[k++%ks.length];if(by[c].length)out.push(by[c].shift())}
     if(out.length>=n)break;}
   return shuffle(out);}
@@ -327,7 +327,7 @@ function qInfo(){const p=pool().length,tot=all().length;$('#diffnote').textConte
   $('#qavail').textContent=msg;$('#qstart').disabled=!tot;}
 let Q=[],qi=0,ans=[];
 $('#qstart').onclick=()=>focusStart();
-function start(list){let p=list||build(qn);
+function start(list){let p=list||build(qn);if(!list){const SQ=store.get('seenq',{});p.forEach(q=>{const k=q.c+'|'+q.q;SQ[k]=(SQ[k]||0)+1});store.set('seenq',SQ)}
   Q=p.map(q=>{const idx=shuffle(q.o.map((_,i)=>i));return Object.assign({},q,{oo:idx.map(i=>q.o[i]),aa:idx.indexOf(q.a)})});
   qi=0;ans=[];$('#qsetup').hidden=true;$('#qrun').hidden=false;drawQ();}
 function drawQ(){const q=Q[qi],r=$('#qrun'),done=ans[qi]!=null;
